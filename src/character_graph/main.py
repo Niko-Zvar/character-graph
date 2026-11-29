@@ -58,7 +58,10 @@ def read_upload(file: UploadFile) -> str:
         return content.decode("utf-8")
     except UnicodeDecodeError:
         logger.info("Файл %s не в UTF-8, читаем как cp1251", file.filename)
+    try:
         return content.decode("cp1251")
+    except UnicodeDecodeError as error:
+        raise ValueError("Не удалось определить кодировку файла") from error
 
 
 def to_response(result: Graph) -> AnalyzeResponse:
@@ -126,6 +129,13 @@ def build_graph_page(
             status_code=400,
         )
 
+    logger.info(
+        "Запрос со страницы: %d символов, %d персонажей, окно %s",
+        len(text),
+        len(parsed),
+        window,
+    )
+
     result = analyze(text, parsed, window, min_mentions, min_links, top)
     context = {"form": form, "result": result}
     if result.mentions:
@@ -145,4 +155,9 @@ def health() -> dict[str, str]:
 def api_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
     """Возвращает граф персонажей в формате JSON."""
 
+    logger.info(
+        "Запрос к API: %d символов, %d персонажей",
+        len(request.text),
+        len(request.characters),
+    )
     return to_response(analyze(**request.model_dump()))

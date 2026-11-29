@@ -28,7 +28,7 @@ def draw_graph(result: Graph) -> bytes:
     axes = figure.subplots()
     nx.draw_networkx(
         graph,
-        pos=nx.spring_layout(graph, seed=42),
+        pos=nx.circular_layout(graph),
         ax=axes,
         node_size=sizes,
         width=widths,
@@ -36,7 +36,7 @@ def draw_graph(result: Graph) -> bytes:
         edge_color="#8a8a8a",
         font_size=11,
     )
-    axes.axis("off")
+    axes.margins(0.2)
 
     buffer = io.BytesIO()
     figure.savefig(buffer, format="png", bbox_inches="tight")
