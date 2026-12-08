@@ -69,6 +69,17 @@ def test_page_reads_cp1251_file() -> None:
     assert "data:image/png;base64" in response.text
 
 
+def test_page_shows_error_for_unknown_encoding() -> None:
+    file = ("tale.txt", b"\x98", "text/plain")
+
+    response = client.post(
+        "/", data={"characters": "Иван"}, files={"file": file}
+    )
+
+    assert response.status_code == 400
+    assert "Поддерживаемые кодировки: UTF-8 и Windows-1251" in response.text
+
+
 def test_page_shows_error_for_empty_text() -> None:
     response = client.post("/", data={"text": "  ", "top": ""})
 
