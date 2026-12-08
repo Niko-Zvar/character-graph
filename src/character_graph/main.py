@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from pydantic import ValidationError
 
 from character_graph.analyzer import Graph, analyze, parse_characters
 from character_graph.graph import draw_graph
@@ -41,10 +42,17 @@ DEFAULT_FORM = {
     "top": None,
 }
 
+ERRORS = {
+    ("text", "string_too_short"): "Введите текст или загрузите TXT-файл",
+    ("text", "value_error"): "Введите текст или загрузите TXT-файл",
+    ("text", "string_too_long"): "Текст слишком длинный",
+    ("characters", "too_short"): "Укажите хотя бы одного персонажа",
+}
+
 app = FastAPI(
     title="Character Graph",
     description="Граф персонажей: кто с кем появляется в одном фрагменте.",
-    version="0.3.0",
+    version="1.0.0",
 )
 
 
@@ -67,6 +75,31 @@ def read_upload(file: UploadFile) -> str:
         ) from error
 
 
+def prepare_request(form: dict, file: UploadFile | None) -> AnalyzeRequest:
+    """Собирает и проверяет запрос из данных."""
+
+    if file is not None and file.filename:
+        form["text"] = read_upload(file)
+    data = {**form, "characters": parse_characters(form["characters"])}
+    try:
+        return AnalyzeRequest(**data)
+    except ValidationError as error:
+        first = error.errors()[0]
+        key = (first["loc"][0], first["type"])
+        raise ValueError(ERRORS.get(key, first["msg"])) from error
+
+
+def run_analysis(request: AnalyzeRequest, source: str) -> Graph:
+    """Логирует запрос и запускает анализ."""
+
+    logger.info(
+        "Запрос %s: %d символов, %d персонажей, окно %s",
+        source,
+        len(request.text),
+        len(request.characters),
+        request.window,
+    )
+    return analyze(**request.model_dump())
 
 
 def to_response(result: Graph) -> AnalyzeResponse:
@@ -115,16 +148,7 @@ def build_graph_page(
     }
 
     try:
-        if file is not None and file.filename:
-            text = read_upload(file)
-            form["text"] = text
-        parsed = parse_characters(characters)
-        if not text.strip():
-            raise ValueError("Введите текст или загрузите TXT-файл")
-        if len(text) > MAX_TEXT_LENGTH:
-            raise ValueError("Текст слишком длинный")
-        if not parsed:
-            raise ValueError("Укажите хотя бы одного персонажа")
+        analyze_request = prepare_request(form, file)
     except ValueError as error:
         logger.warning("Некорректный ввод: %s", error)
         return templates.TemplateResponse(
@@ -134,14 +158,7 @@ def build_graph_page(
             status_code=400,
         )
 
-    logger.info(
-        "Запрос со страницы: %d символов, %d персонажей, окно %s",
-        len(text),
-        len(parsed),
-        window,
-    )
-
-    result = analyze(text, parsed, window, min_mentions, min_links, top)
+    result = run_analysis(analyze_request, "со страницы")
     context = {"form": form, "result": result}
     if result.mentions:
         image = draw_graph(result)
@@ -165,4 +182,4 @@ def api_analyze(request: AnalyzeRequest) -> AnalyzeResponse:
         len(request.text),
         len(request.characters),
     )
-    return to_response(analyze(**request.model_dump()))
+    return to_response(run_analysis(request, "к API"))
