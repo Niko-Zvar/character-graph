@@ -8,7 +8,7 @@ from character_graph.analyzer import analyze, parse_characters
 from character_graph.graph import draw_graph
 from character_graph.text_processing import lemma
 
-EXAMPLES = Path("src/character_graph/examples")
+EXAMPLES = Path(__file__).resolve().parent / "src/character_graph/examples"
 
 
 def load_text() -> str:
