@@ -46,7 +46,11 @@ def main() -> None:
 
     start = time.perf_counter()
     draw_graph(result)
-    print(f"Отрисовка графа: {time.perf_counter() - start:.2f} с")
+    elapsed = time.perf_counter() - start
+    print(
+        f"Отрисовка графа ({len(result.mentions)} вершин, "
+        f"{len(result.links)} рёбер): {elapsed:.2f} с"
+    )
 
 
 if __name__ == "__main__":
