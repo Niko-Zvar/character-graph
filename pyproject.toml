@@ -1,6 +1,6 @@
 [project]
 name = "character-graph"
-version = "0.2.0"
+version = "1.0.0"
 description = "Веб-сервис для построения графа персонажей художественного текста"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,6 +19,7 @@ dev = [
     "pytest>=8.3",
     "httpx>=0.28",
     "ruff>=0.8",
+    "pre-commit>=4.7.0",
 ]
 
 [build-system]
