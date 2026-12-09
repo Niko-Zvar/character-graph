@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from character_graph import main
+from character_graph.schemas import MAX_TEXT_LENGTH
 
 client = TestClient(main.app)
 
@@ -69,6 +70,17 @@ def test_page_reads_cp1251_file() -> None:
     assert "data:image/png;base64" in response.text
 
 
+def test_page_shows_error_for_unknown_encoding() -> None:
+    file = ("tale.txt", b"\x98", "text/plain")
+
+    response = client.post(
+        "/", data={"characters": "Иван"}, files={"file": file}
+    )
+
+    assert response.status_code == 400
+    assert "Поддерживаемые кодировки: UTF-8 и Windows-1251" in response.text
+
+
 def test_page_shows_error_for_empty_text() -> None:
     response = client.post("/", data={"text": "  ", "top": ""})
 
@@ -83,12 +95,12 @@ def test_page_shows_error_without_characters() -> None:
     assert "Укажите хотя бы одного персонажа" in response.text
 
 
-def test_page_shows_error_for_too_long_text(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(main, "MAX_TEXT_LENGTH", 10)
+def test_page_shows_error_for_too_long_text() -> None:
+    file = ("tale.txt", b"a" * (MAX_TEXT_LENGTH + 1), "text/plain")
 
-    response = client.post("/", data=REQUEST_FORM)
+    response = client.post(
+        "/", data={"characters": "Иван"}, files={"file": file}
+    )
 
     assert response.status_code == 400
     assert "Текст слишком длинный" in response.text

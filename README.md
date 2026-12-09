@@ -26,6 +26,7 @@ src/character_graph/
 tests/                  # тесты
 data/example_request.json  # пример запроса к API
 Dockerfile
+Makefile, .pre-commit-config.yaml
 pyproject.toml, uv.lock
 ```
 
@@ -37,6 +38,14 @@ pyproject.toml, uv.lock
 git clone https://github.com/Niko-Zvar/character-graph.git
 cd character-graph
 uv sync
+```
+
+Для команд `make` на Windows: `winget install ezwinports.make`.
+
+Подключение проверок перед коммитом:
+
+```powershell
+uv run pre-commit install
 ```
 
 ## Настройки
@@ -57,7 +66,7 @@ uv sync
 Локально:
 
 ```powershell
-uv run uvicorn character_graph.main:app --reload
+make run
 ```
 
 В Docker:
@@ -72,9 +81,9 @@ docker run -p 8000:8000 character-graph
 ## Проверки
 
 ```powershell
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
+make test      # тесты
+make lint      # ruff check
+make format    # форматирование ruff
 ```
 
 Тесты покрывают основной сценарий, граничные случаи и некорректный ввод. В GitHub Actions они запускаются автоматически.
@@ -108,12 +117,23 @@ uv run ruff format --check .
 }
 ```
 
+## Замер времени
+
+`benchmark.py` замеряет время анализа на частях текста (1/8, 1/4, 1/2 и целом) и показывает, во сколько раз оно растёт при удвоении текста (около ×2 означает линейную зависимость). Также выводит время отрисовки графа и его размер.
+
+```powershell
+uv run python benchmark.py                          # сказка-пример
+uv run python benchmark.py текст.txt                # свой текст, персонажи из примера
+uv run python benchmark.py текст.txt персонажи.txt  # свой текст и персонажи
+```
+
 ## Ограничения
 
 - Связь означает только появление в одном фрагменте, а не взаимодействие: в примере Василиса и Кощей связаны, хотя не встречаются.
 - Учитываются только имена из списка; местоимения («он», «я») и описания («старуха») — нет.
 - Сокращения вроде «т. е.» могут разбить предложение на два.
 - Только русский язык.
+- Кодировка файла определяется упрощённо: сначала пробуется UTF-8, затем Windows-1251. Если файл в другой кодировке, но читается как Windows-1251, текст может отобразиться с искажениями.
 
 ## Данные и технологии
 
