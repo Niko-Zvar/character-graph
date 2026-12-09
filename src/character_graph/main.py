@@ -70,7 +70,7 @@ def read_upload(file: UploadFile) -> str:
         return content.decode("cp1251")
     except UnicodeDecodeError as error:
         raise ValueError(
-            "Не удалось прочитать файл."
+            "Не удалось прочитать файл. "
             "Поддерживаемые кодировки: UTF-8 и Windows-1251"
         ) from error
 
